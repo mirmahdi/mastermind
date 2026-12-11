@@ -1,0 +1,74 @@
+/**
+ * Project: Mastermind for Words
+ * File: styles/components/info-panel.css
+ * Description: Mode B information-theory panel.
+ */
+
+.info-panel {
+    margin-top: var(--space-md);
+    background-color: var(--secondary-color);
+    border-radius: var(--border-radius-lg);
+    padding: var(--space-sm);
+}
+
+.info-panel > summary {
+    cursor: pointer;
+    color: var(--primary-color);
+    font-weight: 500;
+}
+
+.info-panel-body {
+    margin-top: var(--space-sm);
+    font-size: 0.85rem;
+    color: var(--text-light-color);
+    display: grid;
+    gap: var(--space-sm);
+}
+
+.info-dim { color: var(--text-lighter-color); font-size: 0.8em; }
+.info-big { font-size: 1.6rem; font-weight: 600; color: var(--text-color); }
+.info-panel strong { color: var(--text-color); }
+
+.info-bar {
+    background-color: var(--border-light-color);
+    border-radius: var(--border-radius-sm);
+    height: 8px;
+    overflow: hidden;
+}
+.info-bar > div { background-color: var(--primary-color); height: 100%; }
+
+.info-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: var(--space-xs) var(--space-md);
+}
+
+.info-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--space-sm);
+}
+
+.info-svg { width: 100%; height: auto; background-color: var(--white-color); border-radius: var(--border-radius-sm); }
+.info-svg-title { font-size: 8px; fill: var(--text-light-color); }
+.info-svg-label { font-size: 7px; fill: var(--text-lighter-color); }
+.info-axis { stroke: var(--border-color); stroke-width: 1; }
+.info-line { fill: none; stroke: var(--primary-color); stroke-width: 1.5; }
+.info-dot { fill: var(--primary-color); }
+.info-dot.approx { fill: var(--white-color); stroke: var(--primary-color); stroke-width: 1.5; }
+.info-bar-rect { fill: var(--primary-color); }
+.info-bar-rect.approx { fill-opacity: 0.45; }
+.info-expected { stroke: var(--warning-text); stroke-width: 1.5; }
+
+.info-strip { display: flex; flex-wrap: wrap; gap: 3px; }
+.info-letter {
+    width: 20px; height: 20px; line-height: 20px; text-align: center;
+    font-size: 0.7rem; font-family: var(--font-monospace);
+    border: 1px solid var(--border-color); border-radius: var(--border-radius-sm);
+    background-color: var(--white-color);
+}
+.info-letter.out { color: var(--text-lighter-color); text-decoration: line-through; background-color: var(--border-light-color); }
+.info-letter.sure { color: var(--white-color); background-color: var(--success-color); border-color: var(--success-color); }
+
+.info-positions { display: grid; gap: 2px; }
+.info-positions > div { display: grid; grid-template-columns: 1.5em 1fr 2em; align-items: center; gap: var(--space-xs); font-size: 0.75rem; }

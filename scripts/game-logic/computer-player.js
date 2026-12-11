@@ -7,6 +7,8 @@
 
 import { calculateScores } from './scorer.js';
 import { isValidGuess, generateRandomWord } from '../utils/word-generator.js';
+import { letterToBit, ALL_LETTERS_MASK } from '../utils/constraint‑utils.js';
+import { initLetterBounds } from '../utils/constraint‑utils.js';
 
 export class ComputerPlayer {
     constructor(wordLength, dictionaryData) {
@@ -21,6 +23,8 @@ export class ComputerPlayer {
         this.currentSetIndex = 0;
         this._initializeDictionary();
 				this.onProgressUpdate = null;
+		    this.positionMasks = Array(this.wordLength).fill(ALL_LETTERS_MASK);
+		    this.bounds = initLetterBounds();
     }
 
     // --- State Management ---

@@ -34,6 +34,7 @@ export function handleScoreAInput(event) {
         scoreBInput.value = '0';
         scoreBInput.disabled = true;
         submitBtn.disabled = false; // Allow submit for 0+0
+        submitBtn.focus();          // Auto‑focus submit button
     } else {
         scoreBInput.disabled = false; // Ensure B is enabled if A is not '0'
         // If A was reduced and is now less than current B, clear B
@@ -95,5 +96,63 @@ export function handleScoreBInput(event) {
         submitBtn.disabled = !(valueA !== '' && !isNaN(valueAInt) &&
                                valueB !== '' && !isNaN(valueBInt) &&
                                valueBInt <= valueAInt); // Ensure B <= A check included here
+				// ── NEW: once the user types any B (and A>0), move focus to Submit ──
+				if (valueA !== '' && !isNaN(valueAInt) && valueAInt > 0
+				 && valueB !== '' && !isNaN(valueBInt)) {
+					submitBtn.focus();
+				}
     }
+		// once a non‑zero B is entered, jump to Submit
+		if (event.target.value !== '' && parseInt(event.target.value, 10) > 0) {
+			document.getElementById('submit-score-btn').focus();
+		}
+}
+
+/**
+ * Shared handler for Backspace on A‑field, B‑field, or Submit btn.
+ * Moves focus backward and clears values per your spec.
+ */
+export function handleScoreKeyDown(event) {
+  if (event.key !== 'Backspace') return;
+
+  const aInput = document.getElementById('score-a') 
+              || document.getElementById('edit-score-a');
+  const bInput = document.getElementById('score-b') 
+              || document.getElementById('edit-score-b');
+  const submitBtn = document.getElementById('submit-score-btn') 
+                 || document.getElementById('confirm-update-score-btn');
+  const tgt = event.target;
+
+  // 1. If focus is on A‑input → just clear it
+  if (tgt === aInput) {
+    aInput.value = '';
+    return;
+  }
+
+  // 2. If focus is on B‑input → clear B *and* A, focus A
+  if (tgt === bInput) {
+    bInput.value = '';
+    aInput.value = '';
+    aInput.focus();
+    return;
+  }
+
+  // 3. If focus is on the Submit button
+  if (tgt === submitBtn) {
+    const aVal = aInput.value;
+    // 3.1 If A ≠ '0' → clear B, focus B
+    if (aVal !== '0') {
+      bInput.value = '';
+      bInput.disabled = false;
+      bInput.focus();
+    }
+    // 3.2 If A === '0' → clear A, focus A
+    else {
+      // aInput.value = '';
+		  bInput.value = '';
+		  aInput.value = '';
+      aInput.focus();
+    }
+    return;
+  }
 }

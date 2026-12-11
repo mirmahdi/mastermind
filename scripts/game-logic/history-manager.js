@@ -91,6 +91,13 @@ function updateScoreInternal(guessIndex, guessWord, newScoreA, newScoreB) {
          return;
     }
 
+    // The exact engine's state is a pure function of the history: just rebuild it from the edited history
+    if (typeof GameState.computer.rebuildFromHistory === 'function') {
+        GameState.computer.rebuildFromHistory(newHistory.map(e => ({ guess: e.word, a: e.scores.a, b: e.scores.b })));
+        GameState.currentComputerGuess = null;
+        return;
+    }
+
     // Create new ComputerPlayer instance for a clean rollback
     GameState.computer = new ComputerPlayer(GameState.wordLength, GameState.computer.dictionaryData);
 

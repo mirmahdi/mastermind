@@ -17,6 +17,7 @@
 @import url('./components/score-help.css');
 @import url('./components/modal.css'); /* CORRECT PATH to the modal component style */
 @import url('./components/panels.css'); /* ADD THIS LINE */
+@import url('./components/info-panel.css');
 
 /* 4. Page-Specific Overrides */
 @import url('./pages/setup.css');

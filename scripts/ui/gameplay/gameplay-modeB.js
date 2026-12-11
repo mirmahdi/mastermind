@@ -11,7 +11,8 @@ import { showScoreValidationDialog } from '../../modal-manager.js';
 import { lockGameUI, showProcessingIndicator, hideProcessingIndicator } from '../global.js';
 import { addGuessToHistory } from '../../game-logic/history-manager.js';
 import { displayComputerGuess, createLetterGridHTML } from '../components/letter-grid.js';
-import { handleScoreAInput, handleScoreBInput } from '../components/score-input.js';
+import { handleScoreAInput, handleScoreBInput, handleScoreKeyDown } from '../components/score-input.js';
+import { createInfoPanelHTML, renderInfoPanel, scheduleInfoUpdate } from '../components/info-panel.js';
 
 export function setupModeBNormalUI(container) {
     const guessNumber = GameState.guessHistory.length + 1;
@@ -68,10 +69,12 @@ export function setupModeBNormalUI(container) {
               <div id="guess-history"></div>
             </div>
           </div>
-          </div>`;
+          </div>
+          ${createInfoPanelHTML()}`;
 
     attachModeBEventHandlers();
     refreshGuessHistory();
+    renderInfoPanel();
     const liveAssessmentDisplay = document.getElementById('live-assessment-display');
     const assessingWordPlaceholder = document.getElementById('assessing-word-placeholder');
     const assessedCountPlaceholder = document.getElementById('assessed-count-placeholder');
@@ -118,6 +121,41 @@ export function setupModeBNormalUI(container) {
 }
 
 function attachModeBEventHandlers() {
+    const scoreAInput  = document.getElementById('score-a');
+    const scoreBInput  = document.getElementById('score-b');
+    const submitBtn    = document.getElementById('submit-score-btn');
+    const formContainer = document.querySelector('.score-submission-area');
+    if (!scoreAInput || !scoreBInput || !submitBtn || !formContainer) return;
+
+    // 1. Keep your existing input listeners
+    scoreAInput.addEventListener('input', handleScoreAInput);
+    scoreBInput.addEventListener('input', handleScoreBInput);
+
+    // 2. Single delegated keydown for Enter & Backspace
+    formContainer.addEventListener('keydown', (e) => {
+      const id = e.target.id;
+      // — ENTER key: step focus or submit —
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (id === 'score-a') {
+          scoreBInput.focus();
+        } else if (id === 'score-b') {
+          submitBtn.click();
+        }
+        return;
+      }
+      // — BACKSPACE: use your shared handler to move back & clear —
+      if (e.key === 'Backspace') {
+        handleScoreKeyDown(e);
+      }
+    });
+
+    // 3. Click handler stays the same
+    submitBtn.addEventListener('click', handleModeBSubmit);
+}
+
+
+function attachModeBEventHandlers_old() {
     const scoreAInput = document.getElementById('score-a');
     const scoreBInput = document.getElementById('score-b');
     const submitBtn = document.getElementById('submit-score-btn');
@@ -126,22 +164,11 @@ function attachModeBEventHandlers() {
 
     scoreAInput.addEventListener('input', handleScoreAInput);
     scoreBInput.addEventListener('input', handleScoreBInput);
-
-    scoreAInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); scoreBInput.focus(); }
-    });
-    scoreBInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); submitBtn.click(); }
-    });
-
-    submitBtn.addEventListener('click', handleModeBSubmit);
 }
 
 /**
  * Handles score submission with full timer and counter logic.
  */
-// Replace the existing handleModeBSubmit function in your gameplay-modeB.js file
-
 function handleModeBSubmit() {
     // Stop the live timer and calculate final User Time for this turn
     if (GameState.liveUserTimerId) clearInterval(GameState.liveUserTimerId);
@@ -171,9 +198,6 @@ function handleModeBSubmit() {
     showProcessingIndicator("Computer is thinking...");
     if (liveAssessmentDisplay) liveAssessmentDisplay.style.display = 'flex'; // Ensure progress panel is visible
 
-    //const showIndicator = GameState.computer?.computationalGuessing && GameState.computer.possibleWords.length > 200;
-    //if (showIndicator) showProcessingIndicator("Computer is thinking...");
-
     setTimeout(async () => {
         try {
             const cpuStartTime = performance.now();
@@ -198,16 +222,20 @@ function handleModeBSubmit() {
             addGuessToHistory(guess, a, b, userTime);
 
             if (b === GameState.wordLength) {
-                alert("🤖 Computer guessed it!");
-                recordWin();
-                lockGameUI();
-                if (liveAssessmentDisplay) liveAssessmentDisplay.style.display = 'none'; // Hide on win
-                return;
+							const totalChecked = assessedCountPlaceholder.textContent;
+							// Show a summary including total words checked
+							scheduleInfoUpdate();
+							alert("🤖 Computer guessed it!");
+							recordWin();
+							lockGameUI();
+							// if (liveAssessmentDisplay) liveAssessmentDisplay.style.display = 'none'; // Hide on win
+							return;
             }
 
             if (nextGuess) {
                 displayComputerGuess(nextGuess);
             } else {
+                scheduleInfoUpdate();
                 showScoreValidationDialog();
             }
         } catch (error) {

@@ -6,7 +6,9 @@
 import { GameState } from './game-state.js';
 import { generateRandomWord, isValidGuess } from './utils/word-generator.js';
 import { loadStats, saveStats, loadLearnedWords } from './utils/storage.js';
-import { ComputerPlayer } from './game-logic/computer-player.js';
+// import { ComputerPlayer } from './game-logic/computer-player.js';
+import { ExactComputerPlayer } from './game-logic/exact-computer-player.js';
+import { generateAllUniqueLetterWords } from './utils/word-generator.js'; // Needed to generate candidates
 import {
     setupGameplayUI,
     clearHistory,
@@ -14,6 +16,7 @@ import {
     updateStatsDisplay,
     hideProcessingIndicator
 } from './ui.js';
+
 import { showScoreValidationDialog } from './modal-manager.js';
 
 let dictionaryData = null;
@@ -44,6 +47,20 @@ async function loadDictionary() {
         }
     });
     return dictionaryLoadPromise;
+}
+
+// Meaningful-word lists (data/words.json) used by the Mode B computer; optional, game works without them.
+let wordListData = null;
+
+async function loadWordLists() {
+    if (wordListData) return;
+    try {
+        const response = await fetch('./data/words.json');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        wordListData = await response.json();
+    } catch (error) {
+        console.warn("[start-game.js] Word lists not loaded; computer will skip the meaningful-word tier.", error);
+    }
 }
 
 function validateDictionaryData(data) {
@@ -97,6 +114,7 @@ export async function startGame() {
             GameState.gameActive = false;
             return;
         }
+        await loadWordLists();
     }
 
     try {
@@ -150,11 +168,46 @@ function startModeA() {
 }
 
 function startModeB() {
-    try {
-        GameState.computer = new ComputerPlayer(GameState.wordLength, dictionaryData);
-    } catch (error) {
-        throw new Error(`Failed to start Mode B: ${error.message}`);
-    }
+  const key = `${GameState.wordLength}-letter`;
+  const sets = dictionaryData.wordSets[key] || [];
+
+  // Filter only coverage sets (or those without a type)
+  const coverageSets = sets.filter(set => !set.type || set.type === 'coverage');
+
+  if (coverageSets.length === 0) {
+    alert("No valid coverage sets found for this word length.");
+    GameState.gameActive = false;
+    return;
+  }
+
+  // Pick one full set randomly
+  const chosenSet = coverageSets[Math.floor(Math.random() * coverageSets.length)];
+
+  const seedWords = [...chosenSet.set.map(w => w.word.toLowerCase())];
+	// Durstenfeld (in‑place) shuffle
+	for (let i = seedWords.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[seedWords[i], seedWords[j]] = [seedWords[j], seedWords[i]];
+	}
+
+	const fullSpace = null; // unused placeholder
+
+	GameState.computer = new ExactComputerPlayer(
+		GameState.wordLength,
+		seedWords,
+		wordListData?.[GameState.wordLength] ?? null
+	);
+
+}
+
+function extractSeedWordsFromDictionary(wordLength, dictionaryData) {
+  const key = `${wordLength}-letter`;
+  const sets = dictionaryData.wordSets?.[key] || [];
+
+  return sets
+    .flatMap(set => (set.set || []).map(w => w.word.toLowerCase()))
+    .filter(w => typeof w === 'string' && w.length === wordLength)
+    .slice(0, 10); // Limit to 10 seed words max
 }
 
 function startModeC() {

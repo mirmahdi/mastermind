@@ -3,6 +3,7 @@
 
 import { GameState } from '../../game-state.js';
 import { hideProcessingIndicator } from '../global.js'; // Corrected path
+import { scheduleInfoUpdate } from './info-panel.js';
 
 /**
  * Generates HTML string for a grid of styled letter squares.
@@ -89,6 +90,7 @@ export function displayComputerGuess(guess) {
     }
 
     GameState.currentComputerGuess = guess;
+    scheduleInfoUpdate();
 
     if (guessHeader) {
          const guessNumber = GameState.guessHistory.length + 1;

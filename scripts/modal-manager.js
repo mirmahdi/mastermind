@@ -82,48 +82,74 @@ export function showScoreValidationDialog() {
 
     // --- Validate Button Handler (REVISED LOGIC) ---
     validateBtn.addEventListener('click', () => {
-        const chosenWord = input.value.toLowerCase().trim();
+			const chosenWord = input.value.toLowerCase().trim();
 
-        if (!isValidGuess(chosenWord, GameState.wordLength)) {
-            alert(`Please enter your valid ${GameState.wordLength}-letter word (unique letters only).`);
-            input.select();
-            return;
-        }
+			if (!isValidGuess(chosenWord, GameState.wordLength)) {
+					alert(`Please enter your valid ${GameState.wordLength}-letter word (unique letters only).`);
+					input.select();
+					return;
+			}
 
-        const errors = validateAllScores(chosenWord, GameState.guessHistory);
+			const errors = validateAllScores(chosenWord, GameState.guessHistory);
 
-        if (errors.length > 0) {
-            // --- ERRORS FOUND: Highlight and Stop ---
-            highlightScoreErrors(errors);
-            alert(`Found ${errors.length} scoring error(s). Please review the highlighted scores in the Guess History.`);
-            closeActiveModal();
-            lockGameUI(); // Lock game
+			if (errors.length > 0) {
+				// --- ERRORS FOUND: Highlight and Stop ---
+				highlightScoreErrors(errors);
+				// alert(`Found ${errors.length} scoring error(s). Please review the highlighted scores in the Guess History.`);
+				// Build a corrections summary per guess
+				/*
+				const corrections = errors.map(e => {
+					return `${e.guess.toUpperCase()}: ${e.actual.a}A${e.actual.b}B`;
+				}).join('; ');
+				alert(
+					`Word entered: "${chosenWord.toUpperCase()}"\n` +
+					`Found ${errors.length} scoring error(s). Corrections: ${corrections}.\n` +
+					`Please review the highlighted scores in the Guess History.`
+				);
+				*/
 
-        } else {
-            // --- NO ERRORS FOUND (but computer was still stuck) ---
-            const computer = GameState.computer;
-            let message = `Word "${chosenWord.toUpperCase()}" is valid, and all scores were entered correctly according to this word.\n\n`;
-            let wordKnown = false;
-            let wordConsistent = true;
-            if (computer?.initialWords?.includes(chosenWord)) {
-                wordKnown = true;
-                for (const entry of GameState.guessHistory) { const { a, b } = calculateScores(chosenWord, entry.word); if (a !== entry.scores.a || b !== entry.scores.b) { wordConsistent = false; break; } }
-            }
+				// Build a corrections summary string
+				const corrections = errors
+					.map(e => `${e.guess.toUpperCase()}: ${e.actual.a}A${e.actual.b}B`)
+					.join('; ');
 
-            if (wordKnown && wordConsistent) {
-                message += "The computer confirmed this word matches all provided scores but still cannot proceed. Possible logic/dictionary issue.";
-            } else if (wordKnown && !wordConsistent) {
-                 message += "However, this word does NOT match the scores you provided earlier. Please review history or use Fix Score (✎).";
-            } else {
-                message += "This word was not in the computer's dictionary.";
-                 // If learning is desired, import and call learnWord from utils/storage.js
-                 // import { learnWord } from './utils/storage.js'; learnWord(chosenWord);
-                 // message += "\nThe word has been added to the learned words list for future games.";
-            }
-            alert(message);
-            closeActiveModal();
-            lockGameUI(); // Lock game
-        }
+				// Inject summary *above* the guess history HTML
+				document
+					.getElementById('guess-history')
+					.insertAdjacentHTML('beforebegin', `
+						<div class="score-error-summary">
+							User Selected Word: <span class="user-selected-word">${chosenWord.toUpperCase()}</span><br>
+						</div>
+					`);
+
+				closeActiveModal();
+				lockGameUI(); // Lock game
+
+			} else {
+				// --- NO ERRORS FOUND (but computer was still stuck) ---
+				const computer = GameState.computer;
+				let message = `Word "${chosenWord.toUpperCase()}" is valid, and all scores were entered correctly according to this word.\n\n`;
+				let wordKnown = false;
+				let wordConsistent = true;
+				if (computer?.initialWords?.includes(chosenWord)) {
+						wordKnown = true;
+						for (const entry of GameState.guessHistory) { const { a, b } = calculateScores(chosenWord, entry.word); if (a !== entry.scores.a || b !== entry.scores.b) { wordConsistent = false; break; } }
+				}
+
+				if (wordKnown && wordConsistent) {
+						message += "The computer confirmed this word matches all provided scores but still cannot proceed. Possible logic/dictionary issue.";
+				} else if (wordKnown && !wordConsistent) {
+						 message += "However, this word does NOT match the scores you provided earlier. Please review history or use Fix Score (✎).";
+				} else {
+						message += "This word was not in the computer's dictionary.";
+						 // If learning is desired, import and call learnWord from utils/storage.js
+						 // import { learnWord } from './utils/storage.js'; learnWord(chosenWord);
+						 // message += "\nThe word has been added to the learned words list for future games.";
+				}
+				alert(message);
+				closeActiveModal();
+				lockGameUI(); // Lock game
+			}
     });
 
     // --- Cancel Button and Overlay Click Handlers ---

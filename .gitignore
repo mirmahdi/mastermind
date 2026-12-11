@@ -1,0 +1,21 @@
+# --- Dropbox / OS / editor files ---
+desktop.ini
+.dropbox*
+*conflicted copy*
+Thumbs.db
+.DS_Store
+*.log
+
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Dependencies / virtual environments ---
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
